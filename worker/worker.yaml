@@ -1,0 +1,15 @@
+# Bake sheet served by the worker. key_file holds the HS256 key shared with
+# the scheduler; it is mounted at deploy time and is not part of this repo.
+listen: ":8081"
+bakery: Crumb
+issuer: crumb-scheduler
+key_file: /run/secrets/worker_jwt_key
+products:
+  - name: sourdough loaf
+    quantity: 40
+  - name: butter croissant
+    quantity: 120
+  - name: dark rye bread
+    quantity: 25
+  - name: cinnamon bun
+    quantity: 60

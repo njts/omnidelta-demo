@@ -1,0 +1,15 @@
+{
+  "name": "crumb-web",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Crumb counter receipts and supplier price list",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node test/run.js"
+  },
+  "dependencies": {
+    "axios": "0.21.1",
+    "lodash": "4.17.20"
+  }
+}

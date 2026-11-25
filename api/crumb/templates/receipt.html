@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Crumb receipt {{ charge.id }}</title>
+</head>
+<body>
+  <main{{ {"class": "receipt", "data-charge": charge.id, "data-status": charge.status}|xmlattr }}>
+    <h1>Crumb Bakery</h1>
+    <table>
+      {%- for line in lines %}
+      <tr{{ {"class": "line", "data-sku": line.sku}|xmlattr }}>
+        <td>{{ line.quantity }} &times; {{ line.name }}</td>
+        <td>{{ line.amount|price }}</td>
+      </tr>
+      {%- endfor %}
+    </table>
+    <p>Total: {{ charge.amount|price }}</p>
+  </main>
+</body>
+</html>
