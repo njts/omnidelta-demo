@@ -1,10 +1,13 @@
 import json
 import socket
 
+import httpx
 import openai
 import pytest
 import requests
 import stripe
+from openai.resources.chat.completions import Completions
+from openai.types.chat import ChatCompletion
 
 from crumb import create_app
 
@@ -157,15 +160,28 @@ def test_receipt_for_unknown_charge(client, monkeypatch):
 def test_describe_product(client, monkeypatch):
     calls = []
 
-    def create(**params):
-        calls.append(params)
-        return {
-            "choices": [
-                {"index": 0, "message": {"role": "assistant", "content": " Slow-fermented loaf. "}}
-            ]
-        }
+    api_keys = []
 
-    monkeypatch.setattr(openai.ChatCompletion, "create", create)
+    def create(self, **params):
+        calls.append(params)
+        api_keys.append(self._client.api_key)
+        return ChatCompletion.model_validate(
+            {
+                "id": "chatcmpl-test",
+                "object": "chat.completion",
+                "created": 0,
+                "model": params["model"],
+                "choices": [
+                    {
+                        "index": 0,
+                        "finish_reason": "stop",
+                        "message": {"role": "assistant", "content": " Slow-fermented loaf. "},
+                    }
+                ],
+            }
+        )
+
+    monkeypatch.setattr(Completions, "create", create)
 
     response = client.post("/products/sourdough/describe")
 
@@ -177,14 +193,17 @@ def test_describe_product(client, monkeypatch):
     }
     assert calls[0]["model"] == "gpt-3.5-turbo-0613"
     assert [message["role"] for message in calls[0]["messages"]] == ["system", "user"]
-    assert openai.api_key == "sk-fake"
+    assert api_keys == ["sk-fake"]
 
 
 def test_describe_when_openai_fails(client, monkeypatch):
-    def create(**params):
-        raise openai.error.ServiceUnavailableError("The server is overloaded.")
+    def create(self, **params):
+        raise openai.APIConnectionError(
+            message="The server is overloaded.",
+            request=httpx.Request("POST", "https://api.openai.com/v1/chat/completions"),
+        )
 
-    monkeypatch.setattr(openai.ChatCompletion, "create", create)
+    monkeypatch.setattr(Completions, "create", create)
 
     assert client.post("/products/rye/describe").status_code == 502
 
