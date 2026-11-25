@@ -137,7 +137,7 @@ def test_receipt_page(client, monkeypatch):
 
     response = client.get("/orders/ch_test_123/receipt")
 
-    html = response.get_data(as_text=True)
+    html = response.text
     assert response.status_code == 200
     assert '<main class="receipt" data-charge="ch_test_123" data-status="succeeded">' in html
     assert '<tr class="line" data-sku="croissant">' in html
