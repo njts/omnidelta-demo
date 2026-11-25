@@ -122,7 +122,7 @@ def test_create_order_rejects_unknown_products(client, monkeypatch):
 
 def test_create_order_reports_declined_cards(client, monkeypatch):
     def create(**params):
-        raise stripe.error.CardError("Your card was declined.", None, "card_declined")
+        raise stripe.CardError("Your card was declined.", None, "card_declined")
 
     monkeypatch.setattr(stripe.Charge, "create", create)
 
@@ -147,7 +147,7 @@ def test_receipt_page(client, monkeypatch):
 
 def test_receipt_for_unknown_charge(client, monkeypatch):
     def retrieve(charge_id):
-        raise stripe.error.InvalidRequestError("No such charge: " + charge_id, "id")
+        raise stripe.InvalidRequestError("No such charge: " + charge_id, "id")
 
     monkeypatch.setattr(stripe.Charge, "retrieve", retrieve)
 

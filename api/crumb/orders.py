@@ -53,7 +53,7 @@ def create_order():
                 )
             },
         )
-    except stripe.error.CardError as exc:
+    except stripe.CardError as exc:
         return jsonify(error=exc.user_message), 402
 
     return (
@@ -73,7 +73,7 @@ def receipt(charge_id):
     stripe.api_key = os.environ["STRIPE_SECRET_KEY"]
     try:
         charge = stripe.Charge.retrieve(charge_id)
-    except stripe.error.InvalidRequestError:
+    except stripe.InvalidRequestError:
         return jsonify(error="order not found"), 404
 
     lines = order_lines(json.loads(charge["metadata"].get("items", "[]"))) or []
