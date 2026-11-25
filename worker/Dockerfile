@@ -6,7 +6,7 @@ RUN go mod download
 COPY *.go ./
 RUN CGO_ENABLED=0 go build -o /out/worker .
 
-FROM alpine:3.16
+FROM alpine:3.23
 
 RUN adduser -D -H -s /sbin/nologin worker
 COPY --from=build /out/worker /usr/local/bin/worker
