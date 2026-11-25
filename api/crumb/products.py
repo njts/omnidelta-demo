@@ -20,9 +20,9 @@ def describe(product_id):
     if product is None:
         return jsonify(error="unknown product"), 404
 
-    openai.api_key = os.environ["OPENAI_API_KEY"]
+    client = openai.OpenAI(api_key=os.environ["OPENAI_API_KEY"])
     try:
-        completion = openai.ChatCompletion.create(
+        completion = client.chat.completions.create(
             model="gpt-3.5-turbo-0613",
             messages=[
                 {"role": "system", "content": SYSTEM_PROMPT},
@@ -36,8 +36,8 @@ def describe(product_id):
             temperature=0.7,
             max_tokens=120,
         )
-    except openai.error.OpenAIError as exc:
+    except openai.OpenAIError as exc:
         return jsonify(error=f"description service unavailable: {exc}"), 502
 
-    description = completion["choices"][0]["message"]["content"].strip()
+    description = completion.choices[0].message.content.strip()
     return jsonify(id=product_id, name=product["name"], description=description)

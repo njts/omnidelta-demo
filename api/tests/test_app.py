@@ -1,6 +1,8 @@
 import json
 import socket
+from types import SimpleNamespace
 
+import httpx
 import openai
 import pytest
 import requests
@@ -26,7 +28,6 @@ def client(monkeypatch):
     monkeypatch.setenv("SUPPLIER_API_URL", "https://supplier.example.test/")
     # The views assign these module globals; monkeypatch restores them afterwards.
     monkeypatch.setattr(stripe, "api_key", None)
-    monkeypatch.setattr(openai, "api_key", None)
     return create_app({"TESTING": True}).test_client()
 
 
@@ -71,6 +72,26 @@ class FakeSession:
         if isinstance(self.result, Exception):
             raise self.result
         return self.result
+
+
+class FakeOpenAI:
+    """Stands in for openai.OpenAI; records the key and routes chat.completions.create."""
+
+    def __init__(self, create, **kwargs):
+        self.kwargs = kwargs
+        self.chat = SimpleNamespace(completions=SimpleNamespace(create=create))
+
+
+def patch_openai(monkeypatch, create):
+    instances = []
+
+    def factory(**kwargs):
+        instance = FakeOpenAI(create, **kwargs)
+        instances.append(instance)
+        return instance
+
+    monkeypatch.setattr(openai, "OpenAI", factory)
+    return instances
 
 
 def test_healthz(client):
@@ -159,13 +180,10 @@ def test_describe_product(client, monkeypatch):
 
     def create(**params):
         calls.append(params)
-        return {
-            "choices": [
-                {"index": 0, "message": {"role": "assistant", "content": " Slow-fermented loaf. "}}
-            ]
-        }
+        message = SimpleNamespace(role="assistant", content=" Slow-fermented loaf. ")
+        return SimpleNamespace(choices=[SimpleNamespace(index=0, message=message)])
 
-    monkeypatch.setattr(openai.ChatCompletion, "create", create)
+    clients = patch_openai(monkeypatch, create)
 
     response = client.post("/products/sourdough/describe")
 
@@ -177,14 +195,17 @@ def test_describe_product(client, monkeypatch):
     }
     assert calls[0]["model"] == "gpt-3.5-turbo-0613"
     assert [message["role"] for message in calls[0]["messages"]] == ["system", "user"]
-    assert openai.api_key == "sk-fake"
+    assert clients[0].kwargs["api_key"] == "sk-fake"
 
 
 def test_describe_when_openai_fails(client, monkeypatch):
     def create(**params):
-        raise openai.error.ServiceUnavailableError("The server is overloaded.")
+        raise openai.APIConnectionError(
+            message="The server is overloaded.",
+            request=httpx.Request("POST", "https://api.openai.com/v1/chat/completions"),
+        )
 
-    monkeypatch.setattr(openai.ChatCompletion, "create", create)
+    patch_openai(monkeypatch, create)
 
     assert client.post("/products/rye/describe").status_code == 502
 
