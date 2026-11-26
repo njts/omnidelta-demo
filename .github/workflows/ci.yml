@@ -4,7 +4,7 @@ on: [pull_request, workflow_dispatch]
 
 jobs:
   api:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: api
@@ -24,7 +24,7 @@ jobs:
           path: api/junit.xml
 
   web:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: web
@@ -39,7 +39,7 @@ jobs:
       - run: npm test
 
   worker:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: worker
