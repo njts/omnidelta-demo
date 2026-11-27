@@ -1,10 +1,13 @@
 import json
 import socket
 
+import httpx
 import openai
 import pytest
 import requests
 import stripe
+from openai.resources.chat import Completions
+from openai.types.chat import ChatCompletion
 
 from crumb import create_app
 
@@ -157,15 +160,25 @@ def test_receipt_for_unknown_charge(client, monkeypatch):
 def test_describe_product(client, monkeypatch):
     calls = []
 
-    def create(**params):
+    def create(self, **params):
         calls.append(params)
-        return {
-            "choices": [
-                {"index": 0, "message": {"role": "assistant", "content": " Slow-fermented loaf. "}}
-            ]
-        }
+        return ChatCompletion.model_validate(
+            {
+                "id": "chatcmpl-test",
+                "object": "chat.completion",
+                "created": 0,
+                "model": params["model"],
+                "choices": [
+                    {
+                        "index": 0,
+                        "finish_reason": "stop",
+                        "message": {"role": "assistant", "content": " Slow-fermented loaf. "},
+                    }
+                ],
+            }
+        )
 
-    monkeypatch.setattr(openai.ChatCompletion, "create", create)
+    monkeypatch.setattr(Completions, "create", create)
 
     response = client.post("/products/sourdough/describe")
 
@@ -181,10 +194,15 @@ def test_describe_product(client, monkeypatch):
 
 
 def test_describe_when_openai_fails(client, monkeypatch):
-    def create(**params):
-        raise openai.error.ServiceUnavailableError("The server is overloaded.")
+    def create(self, **params):
+        request = httpx.Request("POST", "https://api.openai.com/v1/chat/completions")
+        raise openai.InternalServerError(
+            "The server is overloaded.",
+            response=httpx.Response(503, request=request),
+            body=None,
+        )
 
-    monkeypatch.setattr(openai.ChatCompletion, "create", create)
+    monkeypatch.setattr(Completions, "create", create)
 
     assert client.post("/products/rye/describe").status_code == 502
 
