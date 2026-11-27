@@ -16,7 +16,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/golang-jwt/jwt/v4"
+	"github.com/golang-jwt/jwt/v5"
 	"golang.org/x/text/cases"
 	"golang.org/x/text/language"
 	"gopkg.in/yaml.v2"
@@ -65,15 +65,12 @@ func verifyToken(raw string, key []byte, issuer string) (*SheetClaims, error) {
 			return nil, fmt.Errorf("unexpected signing method %v", t.Header["alg"])
 		}
 		return key, nil
-	})
+	}, jwt.WithIssuer(issuer))
 	if err != nil {
 		return nil, err
 	}
 	if !token.Valid {
 		return nil, errors.New("token is not valid")
-	}
-	if !claims.VerifyIssuer(issuer, true) {
-		return nil, fmt.Errorf("unexpected issuer %q", claims.Issuer)
 	}
 	return claims, nil
 }
