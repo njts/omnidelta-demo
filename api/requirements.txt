@@ -2,5 +2,5 @@ Flask==3.0.3
 Werkzeug==3.0.6
 Jinja2==3.1.2
 requests==2.31.0
-openai==0.28.1
+openai==1.109.1
 stripe==5.5.0
